@@ -1,0 +1,281 @@
+%-------------------------------------------------------------------------
+% Testdriver for GGMplus access and use
+%
+% Requires ggmplus2013_v3.m for seamless access of GGMplus binary files
+%
+% Christian Hirt and Sten Claessens,
+% Western Australian Centre for Geodesy,
+% Curtin University, Perth, Australia
+% 2013-05-30
+%-------------------------------------------------------------------------
+ 
+ 
+clear all
+close all
+ 
+% ------------------------------------------------------------------------
+%    INPUT SELECTION
+% ------------------------------------------------------------------------
+ 
+ 
+% Insert path where GGMplus files are located ----------------------------
+pathGGMplus = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95';
+ 
+                                                                                             input data GGMplus
+ 
+% Choose no-data value for points where GGMplus is unavailable -----------
+ndv     = NaN;  %NaN produces best results for plotting
+ 
+% Define desired target area ---------------------------------------------
+minlon1 =  99.0;  % longitude of western edge (negative for western hemisphere)
+maxlon1 =  99.5;  % longitude of eastern edge (negative for western hemisphere)
+minlat1 =   1.3;  % geodetic latitude of southern edge (negative for southern hemisphere) 
+maxlat1 =  1.8;  % geodetic latitude of northern edge (negative for southern hemisphere)                                                             
+                            limiting research ccordinate   	
+% NB: In this example, the files N45E010.suffix are assumed to be available
+%     at the following locations
+%     'E:\GGMplus\data\dg\N45E010.dg'     (gravity disturbances)
+%     'E:\GGMplus\data\ga\N45E010.ga'     (gravity accelerations)
+%     'E:\GGMplus\data\xi\N45E010.xi'     (NS DoVs)
+%     'E:\GGMplus\data\eta\N45E010.eta'   (EW DoVs)
+%     'E:\GGMplus\data\geoid\N45E010.ha'  (quasigeoid)
+ 
+% Factor applied on GGMplus basis resolution of 0.002 deg ---------------- 
+% Use facX=facY=1 to extract GGMplus data over target area *without*
+% interpolation.
+% Use facX=facY=2 to downsample GGMplus data by factor 2 using the
+% interpolation method specified below. Other factors can also be used. 
+ 
+facX =1;
+facY =1;
+% Interpolation methods available are 'nearest', 'linear', 'spline' and
+% 'cubic'. 
+method = 'cubic';                                                         grid scale and cubic interpolation
+ 
+% Select functionals of interest -----------------------------------------
+% Functionals not of interest can be commented out
+[x1,y1,z1 ] = ggmplus2013_v4('gravity',      minlon1,maxlon1,minlat1,maxlat1,facX,facY,pathGGMplus,ndv,method); 
+[x1,y1,z2 ] = ggmplus2013_v4('acceleration', minlon1,maxlon1,minlat1,maxlat1,facX,facY,pathGGMplus,ndv,method); 
+[x1,y1,z3 ] = ggmplus2013_v4('xi',           minlon1,maxlon1,minlat1,maxlat1,facX,facY,pathGGMplus,ndv,method); 
+[x1,y1,z4 ] = ggmplus2013_v4('eta',          minlon1,maxlon1,minlat1,maxlat1,facX,facY,pathGGMplus,ndv,method); 
+[x1,y1,z5 ] = ggmplus2013_v4('geoid',        minlon1,maxlon1,minlat1,maxlat1,facX,facY,pathGGMplus,ndv,method); 
+                                                                                            GGMplus data extraction
+% Select test point coordinates ------------------------------------------
+% Select coordinates of a single point for which functionals will be
+% calculated. The point must be inside the area selected above. The
+% results will be displayed in Matlab's command window.
+% Test point Zugspitze summit, German Alps.
+test_phi = 1.3;  % geodetic latitude
+test_lam = 99.0;  % longitude                                Test point (Single point interpolation)
+methodtp = 'cubic'; % interpolation method for test point calculation
+ 
+% ------------------------------------------------------------------------
+%    MAP PRODUCTION + FAULT OVERLAY 
+% ------------------------------------------------------------------------
+% Baca shapefile sesar
+fault_shp = shaperead('/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/sesar.shp');
+ 
+% Gravity disturbance                                    Plotting images from GGMplus data
+if (exist('z1','var')==1) 
+figure(1)
+h=imagesc(x1(1,1:end),y1(1:end,1),z1); set(gca,'XDir','normal','YDir','normal');
+axis equal; axis ([minlon1 maxlon1 minlat1 maxlat1]); set(h,'AlphaData',~isnan(z1)); 
+title(' GGMplus Gravity disturbances (mGal)'); colorbar(); hold on; grid on
+xlabel(' Longitude [deg]'); ylabel('Latitude [deg]')
+ 
+% Tampilkan shapefile sesar                                                           Overlay Fault Shapefile
+    geoshow(fault_shp, 'Color', 'r', 'LineWidth', 0.5);
+    legend('Sesar')
+    
+    % Label sesar
+    if isfield(fault_shp, 'Name')
+        for f = 1:length(fault_shp)
+            if ~isempty(fault_shp(f).X)
+                cx = mean(fault_shp(f).X, 'omitnan');
+                cy = mean(fault_shp(f).Y, 'omitnan');
+                text(cx, cy, fault_shp(f).Name, ...
+                    'Color', 'k', 'FontSize', 8, 'FontWeight', 'bold');
+            end
+        end
+    end
+end
+    
+% Acceleration		                     Plotting images from GGMplus data
+if (exist('z2','var')==1) 
+figure(2)
+h=imagesc(x1(1,1:end),y1(1:end,1),z2); set(gca,'XDir','normal','YDir','normal');
+axis equal; axis ([minlon1 maxlon1 minlat1 maxlat1]); set(h,'AlphaData',~isnan(z2)); 
+title(' GGMplus Accelerations (mGal)'); colorbar(); hold on; grid on
+xlabel(' Longitude [deg]'); ylabel('Latitude [deg]')
+ 
+% Tampilkan shapefile sesar				           	Overlay Fault Shapefile
+    geoshow(fault_shp, 'Color', 'r', 'LineWidth', 0.5);
+    legend('Sesar')
+    
+    % Label sesar
+    if isfield(fault_shp, 'Name')
+        for f = 1:length(fault_shp)
+            if ~isempty(fault_shp(f).X)
+                cx = mean(fault_shp(f).X, 'omitnan');
+                cy = mean(fault_shp(f).Y, 'omitnan');
+                text(cx, cy, fault_shp(f).Name, ...
+                    'Color', 'k', 'FontSize', 8, 'FontWeight', 'bold');
+            end
+        end
+    end
+end
+    
+% North-South DoV (xi)		           Plotting images from GGMplus data
+if (exist('z3','var')==1) 
+figure(3)
+h=imagesc(x1(1,1:end),y1(1:end,1),z3); set(gca,'XDir','normal','YDir','normal');
+axis equal; axis ([minlon1 maxlon1 minlat1 maxlat1]); set(h,'AlphaData',~isnan(z3)); 
+title(' GGMplus North-South DoV (arc-sec)'); colorbar(); hold on; grid on
+xlabel(' Longitude [deg]'); ylabel('Latitude [deg]')
+ 
+% Tampilkan shapefile sesar					      Overlay Fault Shapefile
+    geoshow(fault_shp, 'Color', 'r', 'LineWidth', 0.5);
+    legend('Sesar')
+    
+    % Label sesar
+    if isfield(fault_shp, 'Name')
+        for f = 1:length(fault_shp)
+            if ~isempty(fault_shp(f).X)
+                cx = mean(fault_shp(f).X, 'omitnan');
+                cy = mean(fault_shp(f).Y, 'omitnan');
+                text(cx, cy, fault_shp(f).Name, ...
+                    'Color', 'k', 'FontSize', 8, 'FontWeight', 'bold');
+            end
+        end
+    end
+end  
+ 
+% East-West DoV (eta)		           Plotting images from GGMplus data
+if (exist('z4','var')==1) 
+figure(4)
+h=imagesc(x1(1,1:end),y1(1:end,1),z4); set(gca,'XDir','normal','YDir','normal');
+axis equal; axis ([minlon1 maxlon1 minlat1 maxlat1]); set(h,'AlphaData',~isnan(z4)); 
+title(' GGMplus East-West DoV (arc-sec)'); colorbar(); hold on; grid on
+xlabel(' Longitude [deg]'); ylabel('Latitude [deg]')
+ 
+% Tampilkan shapefile sesar				           	Overlay Fault Shapefile
+
+    geoshow(fault_shp, 'Color', 'r', 'LineWidth', 0.5);
+    legend('Sesar')
+    
+    % Label sesar
+    if isfield(fault_shp, 'Name')
+        for f = 1:length(fault_shp)
+            if ~isempty(fault_shp(f).X)
+                cx = mean(fault_shp(f).X, 'omitnan');
+                cy = mean(fault_shp(f).Y, 'omitnan');
+                text(cx, cy, fault_shp(f).Name, ...
+                    'Color', 'k', 'FontSize', 8, 'FontWeight', 'bold');
+            end
+        end
+    end
+end
+  
+% Geoid			                       Memplot Gambar dari Data GGMplus
+if (exist('z5','var')==1) 
+figure(5)
+h=imagesc(x1(1,1:end),y1(1:end,1),z5); set(gca,'XDir','normal','YDir','normal');
+axis equal; axis ([minlon1 maxlon1 minlat1 maxlat1]); set(h,'AlphaData',~isnan(z5));
+title(' GGMplus Geoid (m)'); colorbar(); hold on; grid on
+xlabel(' Longitude [deg]'); ylabel('Latitude [deg]')
+ 
+% Tampilkan shapefile sesar                                                         Overlay Fault Shapefile
+    geoshow(fault_shp, 'Color', 'r', 'LineWidth', 0.5);
+    legend('Sesar')
+    
+    % Label sesar
+    if isfield(fault_shp, 'Name')
+        for f = 1:length(fault_shp)
+            if ~isempty(fault_shp(f).X)
+                cx = mean(fault_shp(f).X, 'omitnan');
+                cy = mean(fault_shp(f).Y, 'omitnan');
+                text(cx, cy, fault_shp(f).Name, ...
+                    'Color', 'k', 'FontSize', 8, 'FontWeight', 'bold');
+            end
+        end
+    end
+end
+    
+% ------------------------------------------------------------------------
+%    CALCULATION AT A SINGLE POINT OF INTEREST
+% ------------------------------------------------------------------------
+disp('------------------------------------------------')
+disp(' Interpolated GGMplus functionals at test point')
+disp('------------------------------------------------')
+ 
+% Interpolate GGMplus functionals for the test point------ ---------------	
+if (exist('z1','var')==1) 			           Checking data availability 
+    test_dg  = interp2(x1,y1,z1,test_lam,test_phi,methodtp); 
+    fprintf('Gravity disturbance:  %10.4f mGal\n',test_dg)
+end
+if (exist('z2','var')==1)
+    test_ga  = interp2(x1,y1,z2,test_lam,test_phi,methodtp); 
+    fprintf('Acceleration:         %10.4f mGal\n',test_ga)
+end
+if (exist('z3','var')==1) 
+    test_xi  = interp2(x1,y1,z3,test_lam,test_phi,methodtp);
+    fprintf('North-South DoV:      %10.4f arcsec\n',test_xi)
+end
+if (exist('z4','var')==1) 
+    test_eta = interp2(x1,y1,z4,test_lam,test_phi,methodtp);
+    fprintf('East-West DoV:        %10.4f arcsec\n',test_eta)
+end
+if (exist('z5','var')==1) 
+    test_ha  = interp2(x1,y1,z5,test_lam,test_phi,methodtp);
+    fprintf('Geoid:                %10.4f m\n',test_ha)
+end
+ 
+
+% ------------------------------------------------------------------------
+%    ASCII OUTPUT
+% ------------------------------------------------------------------------
+% A text file containing longitude, latitude and functional values in 
+% ASCII format can be created for each functional using the code below.
+% By default, this is commented out, as it may result in very large text
+% files if a large area is selected with a low downsampling factor.
+% This example (when uncommented) prints gravity disturbances (z1) in the
+% selected area to the text file 'gravity.txt'.
+ 
+% Tentukan lokasi output file				Saving data to a text file 
+outputfile_dg   = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/OUTPUT_dg.txt';
+outputfile_ga   = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/OUTPUT_ga.txt';
+outputfile_xi   = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/OUTPUT_xi.txt';
+outputfile_eta  = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/OUTPUT_eta.txt';
+outputfile_geoid = '/Users/mac/Documents/MATLAB/GGMplus/Data/N00E95/OUTPUT_geoid.txt';
+ 
+% Membuka file untuk menulis data
+fid_dg   = fopen(outputfile_dg,   'wt');
+fid_ga   = fopen(outputfile_ga,   'wt');
+fid_xi   = fopen(outputfile_xi,   'wt');
+fid_eta  = fopen(outputfile_eta,  'wt');
+fid_geoid = fopen(outputfile_geoid, 'wt');
+ 
+% Mendapatkan ukuran matriks
+[m, n] = size(x1);
+ 
+% Menulis data untuk masing-masing file
+for i = 1:m
+    for j = 1:n
+        % Menulis data ke masing-masing file
+        fprintf(fid_dg,   '%8.3f %7.3f %6.1f \n', x1(i,j), y1(i,j), z1(i,j));  % Gravity disturbance
+        fprintf(fid_ga,   '%8.3f %7.3f %6.1f \n', x1(i,j), y1(i,j), z2(i,j));  % Acceleration
+        fprintf(fid_xi,   '%8.3f %7.3f %6.1f \n', x1(i,j), y1(i,j), z3(i,j));  % North-South DoV
+        fprintf(fid_eta,  '%8.3f %7.3f %6.1f \n', x1(i,j), y1(i,j), z4(i,j));  % East-West DoV
+        fprintf(fid_geoid, '%8.3f %7.3f %6.1f \n', x1(i,j), y1(i,j), z5(i,j));  % Geoid
+    end
+end
+ 
+% Menutup file setelah selesai
+fclose(fid_dg);
+fclose(fid_ga);
+fclose(fid_xi);
+fclose(fid_eta);
+fclose(fid_geoid);
+ 
+disp('Data telah disimpan dalam 5 file output TXT.');      
+Output data saved successfully
